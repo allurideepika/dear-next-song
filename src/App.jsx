@@ -1,0 +1,109 @@
+import React, { useState, useEffect } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase = supabaseUrl && supabaseKey && !supabaseUrl.includes("YOUR-PROJECT") && !supabaseKey.includes("YOUR_SUPABASE") ? createClient(supabaseUrl, supabaseKey) : null;
+const moods = [
+  { label: "🌙 Late-night thoughts", value: "Late-night thoughts" },
+  { label: "♡ Healing", value: "Healing" },
+  { label: "☀ Happy", value: "Happy" },
+  { label: "✧ Hopeful", value: "Hopeful" },
+  { label: "☁ Nostalgic", value: "Nostalgic" },
+];
+function MusicIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>; }
+
+export default function App() {
+  const [page, setPage] = useState(() => window.location.pathname === "/receive" && sessionStorage.getItem("dns-submitted") === "yes" ? "receive" : "leave");
+  const [songName, setSongName] = useState("");
+  const [artist, setArtist] = useState("");
+  const [link, setLink] = useState("");
+  const [message, setMessage] = useState("");
+  const [mood, setMood] = useState("Late-night thoughts");
+  const [currentSong, setCurrentSong] = useState(null);
+  const [submittedSong, setSubmittedSong] = useState(() => { try { return JSON.parse(sessionStorage.getItem("dns-own-song") || "null"); } catch { return null; } });
+  const [songCount, setSongCount] = useState(0);
+  const [loadingSong, setLoadingSong] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState({ type: "", text: "" });
+  const [receivedIds, setReceivedIds] = useState([]);
+  const isConfigured = Boolean(supabase);
+
+  function navigate(nextPage) {
+    const path = nextPage === "receive" ? "/receive" : "/";
+    window.history.pushState({}, "", path);
+    setPage(nextPage);
+  }
+  useEffect(() => {
+    const onPop = () => {
+      if (window.location.pathname === "/receive" && sessionStorage.getItem("dns-submitted") !== "yes") {
+        window.history.replaceState({}, "", "/"); setPage("leave");
+      } else setPage(window.location.pathname === "/receive" ? "receive" : "leave");
+    };
+    window.addEventListener("popstate", onPop);
+    if (window.location.pathname === "/receive" && sessionStorage.getItem("dns-submitted") !== "yes") window.history.replaceState({}, "", "/");
+    refreshCount();
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  async function refreshCount() {
+    if (!supabase) return;
+    const { count, error } = await supabase.from("songs").select("*", { count: "exact", head: true });
+    if (!error && typeof count === "number") setSongCount(count);
+  }
+  async function findSong(excludedIds = []) {
+    if (!supabase) return null;
+    const { data, error } = await supabase.rpc("get_random_song", { excluded_song_ids: excludedIds });
+    if (error) { console.error("Find song error:", error); return null; }
+    return data?.[0] || null;
+  }
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!supabase) { setNotice({ type: "error", text: "Supabase is not connected. Check the .env file." }); return; }
+    let parsed;
+    try { parsed = new URL(link.trim()); if (!["https:", "http:"].includes(parsed.protocol)) throw new Error(); }
+    catch { setNotice({ type: "error", text: "Please enter a valid song link beginning with https://." }); return; }
+    setSaving(true); setNotice({ type: "", text: "" });
+    try {
+      const { data: saved, error } = await supabase.from("songs").insert({ song_name: songName.trim(), artist: artist.trim() || null, song_url: parsed.href, mood, note: message.trim() || null }).select("id").single();
+      if (error) { console.error(error); setNotice({ type: "error", text: "Your song wasn't saved. Check Supabase permissions and try again." }); return; }
+      const ownSong = { id: saved.id, song_name: songName.trim(), artist: artist.trim(), mood };
+      setSubmittedSong(ownSong); sessionStorage.setItem("dns-own-song", JSON.stringify(ownSong)); sessionStorage.setItem("dns-submitted", "yes");
+      setSongName(""); setArtist(""); setLink(""); setMessage(""); setMood("Late-night thoughts");
+      const previous = await findSong([saved.id, ...receivedIds]);
+      if (previous) { setCurrentSong(previous); setReceivedIds(old => [...old, previous.id]); setNotice({ type: "success", text: "Your song was passed on — and here's one from another visitor. ♡" }); }
+      else { setCurrentSong(null); setNotice({ type: "info", text: "Your song is saved! No other visitor's song is available yet. Check back when someone shares one. ♡" }); }
+      await refreshCount(); navigate("receive");
+    } catch (e) { console.error(e); setNotice({ type: "error", text: "Something went wrong. Please try again." }); }
+    finally { setSaving(false); }
+  }
+  async function handleFindAnother() {
+    setLoadingSong(true); setNotice({ type: "", text: "" });
+    const next = await findSong([...(submittedSong?.id ? [submittedSong.id] : []), ...receivedIds, ...(currentSong?.id ? [currentSong.id] : [])]);
+    if (next) { setCurrentSong(next); setReceivedIds(old => [...old, next.id]); setNotice({ type: "success", text: "A little song from another stranger, just for you. ♡" }); }
+    else setNotice({ type: "info", text: "No other songs are available yet. Come back after another visitor shares one. ♡" });
+    setLoadingSong(false);
+  }
+  return <div className="app-shell">
+    <nav className="topbar"><a className="brand" href="/" onClick={e => { e.preventDefault(); if (page === "receive") { setNotice({type:"info",text:"Your song has already been submitted in this visit. ♡"}); } else navigate("leave"); }}>dear, next <span>song.</span></a><div className="top-note">a little music, from one stranger to another ♡</div></nav>
+    <main>
+      <header className="hero"><div className="eyebrow">A TINY CORNER OF THE INTERNET</div><h1>{page === "leave" ? <>Leave a little<br/><em>song behind.</em></> : <>Someone left you<br/><em>a song.</em></>}</h1><p>{page === "leave" ? "Choose a song that means something to you. Somewhere out there, a stranger might need it." : "You may never meet them. But for a few minutes, you can feel what they felt."}</p></header>
+      {!isConfigured && <div className="setup-banner"><strong>One small setup step left.</strong><span>Check your .env file and Supabase connection.</span></div>}
+      {page === "leave" ? <section className="panel form-panel"><div className="section-kicker">PASS A FEELING ON</div><h2>Leave a song behind</h2><p className="description">It could be your favourite, a memory, or something you think a stranger needs to hear.</p>
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="songName">Song name <span className="required">*</span></label><input id="songName" value={songName} onChange={e=>setSongName(e.target.value)} required maxLength={100} placeholder="e.g. Iktara"/>
+          <label htmlFor="artist">Artist <span className="optional">(optional)</span></label><input id="artist" value={artist} onChange={e=>setArtist(e.target.value)} maxLength={100} placeholder="Who sings it?"/>
+          <label htmlFor="songLink">Song link <span className="required">*</span></label><input id="songLink" type="url" value={link} onChange={e=>setLink(e.target.value)} required placeholder="https://open.spotify.com/..."/>
+          <label>What feeling does it carry?</label><div className="moods">{moods.map(item=><button key={item.value} type="button" className={`mood-chip ${mood===item.value?"selected":""}`} onClick={()=>setMood(item.value)}>{item.label}</button>)}</div>
+          <label htmlFor="note">A note for the next visitor <span className="optional">(optional)</span></label><textarea id="note" value={message} onChange={e=>setMessage(e.target.value)} maxLength={240} rows={3} placeholder="I hope this finds you at the right time..."/><div className="char-count">{message.length}/240</div>
+          <button className="primary-button full-button" disabled={saving} type="submit">{saving ? "Saving your song..." : "Leave My Song ♡"}</button>
+        </form>
+      </section> : <section className="panel mystery-panel"><div className="section-kicker light">A LITTLE SOMETHING FOR YOU</div><h2>Your mystery song</h2><p className="description light-description">A song left by someone who passed through before you.</p>
+        {currentSong ? <div className="song-result"><div className="album-art"><MusicIcon/></div><h3>{currentSong.song_name}</h3><p className="artist-line">{currentSong.artist || "An anonymous music lover"} · {currentSong.mood}</p><blockquote>{currentSong.note || "No note this time. Just a song, sent your way."}</blockquote><a className="primary-button listen-button" href={currentSong.song_url} target="_blank" rel="noreferrer">Listen to this song ↗</a></div> : <div className="waiting-state"><div className="album-art"><MusicIcon/></div><h3>No song waiting just yet</h3><p>Your song is saved. When another visitor shares a song, you can discover theirs here. ♡</p></div>}
+        <button className="primary-button discover-button" onClick={handleFindAnother} disabled={loadingSong}>{loadingSong ? "Finding a song..." : "Discover Another Song ↗"}</button><div className="panel-footer"><span>Your song: {submittedSong?.song_name || "submitted ♡"}</span><span>{songCount} shared</span></div>
+      </section>}
+      {notice.text && <div className={`notice ${notice.type}`} role="status">{notice.text}</div>}
+      <p className="privacy-note">No accounts. No public profiles. Just music passed between strangers. Please don't include personal details in your notes.</p>
+    </main><footer>made for the songs we don't know we need yet ♡</footer>
+  </div>;
+}
