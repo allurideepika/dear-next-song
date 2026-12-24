@@ -87,7 +87,33 @@ export default function App() {
   return <div className="app-shell">
     <nav className="topbar"><a className="brand" href="/" onClick={e => { e.preventDefault(); if (page === "receive") { setNotice({type:"info",text:"Your song has already been submitted in this visit. ♡"}); } else navigate("leave"); }}>dear, next <span>song.</span></a><div className="top-note">a little music, from one stranger to another ♡</div></nav>
     <main>
-      <header className="hero"><div className="eyebrow">A TINY CORNER OF THE INTERNET</div><h1>{page === "leave" ? <>Leave a little<br/><em>song behind.</em></> : <>Someone left you<br/><em>a song.</em></>}</h1><p>{page === "leave" ? "Choose a song that means something to you. Somewhere out there, a stranger might need it." : "You may never meet them. But for a few minutes, you can feel what they felt."}</p></header>
+      
+<header className="hero">
+  <div className="eyebrow">
+    A TINY CORNER OF THE INTERNET
+  </div>
+
+  <h1>
+    {page === "leave" ? (
+      <>
+        Share a little<br />
+        <em>song with a stranger.</em>
+      </>
+    ) : (
+      <>
+        Someone left you<br />
+        <em>a song.</em>
+      </>
+    )}
+  </h1>
+
+  <p>
+    {page === "leave"
+      ? "Share meaningful music with strangers. Leave a song that carries a feeling, discover songs from others, and connect through music."
+      : "You may never meet them. But for a few minutes, you can feel what they felt."}
+  </p>
+</header>
+
       {!isConfigured && <div className="setup-banner"><strong>One small setup step left.</strong><span>Check your .env file and Supabase connection.</span></div>}
       {page === "leave" ? <section className="panel form-panel"><div className="section-kicker">PASS A FEELING ON</div><h2>Leave a song behind</h2><p className="description">It could be your favourite, a memory, or something you think a stranger needs to hear.</p>
         <form onSubmit={handleSubmit}>
