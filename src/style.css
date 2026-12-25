@@ -272,3 +272,40 @@ footer { text-align: center; border-top: 1px solid #f0e6eb; padding: 23px 15px; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Embedded Spotify track player */
+.spotify-player-wrap {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto 12px;
+  text-align: left;
+}
+.spotify-player-label {
+  color: #edbfd2;
+  font-size: .63rem;
+  font-weight: 700;
+  letter-spacing: .17em;
+  margin: 0 0 9px;
+  text-align: center;
+}
+.spotify-player {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #181818;
+}
+.spotify-open-link {
+  display: block;
+  margin-top: 9px;
+  color: #f3ccdc;
+  font-size: .78rem;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.spotify-open-link:hover {
+  color: #fff;
+}

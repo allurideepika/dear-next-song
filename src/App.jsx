@@ -38,6 +38,24 @@ function MusicIcon() {
   );
 }
 
+function getSpotifyEmbedUrl(songUrl) {
+  try {
+    const parsedUrl = new URL(songUrl);
+    const isSpotify =
+      parsedUrl.hostname === "open.spotify.com" ||
+      parsedUrl.hostname === "www.open.spotify.com";
+    const match = parsedUrl.pathname.match(/^\/track\/([a-zA-Z0-9]+)\/?$/);
+
+    if (isSpotify && match) {
+      return `https://open.spotify.com/embed/track/${match[1]}?utm_source=generator`;
+    }
+  } catch {
+    // If the link is invalid or not a Spotify track, use the regular link button.
+  }
+
+  return null;
+}
+
 export default function App() {
   const [page, setPage] = useState(() =>
     window.location.pathname === "/receive" &&
@@ -464,15 +482,39 @@ export default function App() {
                   {currentSong.note ||
                     "No note this time. Just a song, sent your way."}
                 </blockquote>
-                <a
-                  className="primary-button listen-button"
-                  href={currentSong.song_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MusicIcon />
-                  Listen to this song <span aria-hidden="true">↗</span>
-                </a>
+                {getSpotifyEmbedUrl(currentSong.song_url) ? (
+                  <div className="spotify-player-wrap">
+                    <div className="spotify-player-label">LISTEN HERE</div>
+                    <iframe
+                      className="spotify-player"
+                      src={getSpotifyEmbedUrl(currentSong.song_url)}
+                      title={`Play ${currentSong.song_name} on Spotify`}
+                      width="100%"
+                      height="152"
+                      frameBorder="0"
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      loading="lazy"
+                    />
+                    <a
+                      className="spotify-open-link"
+                      href={currentSong.song_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open in Spotify ↗
+                    </a>
+                  </div>
+                ) : (
+                  <a
+                    className="primary-button listen-button"
+                    href={currentSong.song_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MusicIcon />
+                    Listen to this song <span aria-hidden="true">↗</span>
+                  </a>
+                )}
               </div>
             ) : (
               <div className="waiting-state">
