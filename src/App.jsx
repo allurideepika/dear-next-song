@@ -114,6 +114,30 @@ export default function App() {
   </p>
 </header>
 
+<section className="how-it-works">
+  <h2>How Dear Next Song Works</h2>
+
+  <p>
+    Share meaningful songs with strangers and discover
+    music through feelings, memories, and melodies.
+  </p>
+
+  <h3>Share a Song</h3>
+  <p>
+    Choose a song that captures a feeling or a special moment.
+  </p>
+
+  <h3>Discover Music</h3>
+  <p>
+    Explore songs shared by other people and find music you love.
+  </p>
+
+  <h3>Connect Through Music</h3>
+  <p>
+    Experience the emotions and stories behind the songs.
+  </p>
+</section>
+
       {!isConfigured && <div className="setup-banner"><strong>One small setup step left.</strong><span>Check your .env file and Supabase connection.</span></div>}
       {page === "leave" ? <section className="panel form-panel"><div className="section-kicker">PASS A FEELING ON</div><h2>Leave a song behind</h2><p className="description">It could be your favourite, a memory, or something you think a stranger needs to hear.</p>
         <form onSubmit={handleSubmit}>
