@@ -18,6 +18,12 @@
       href="https://dear-next-song.vercel.app/"
     />
 
+    <!-- Website logo -->
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- Google and social sharing information -->
+    <meta property="og:site_name" content="Dear Next Song" />
     <meta
       property="og:title"
       content="Dear Next Song — Share Music, Pass the Feeling"
@@ -32,7 +38,18 @@
     />
     <meta property="og:type" content="website" />
 
+    <!-- Tell Google the preferred website name -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Dear Next Song",
+        "alternateName": "Dear, Next Song",
+        "url": "https://dear-next-song.vercel.app/"
+      }
+    </script>
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
