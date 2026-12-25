@@ -285,9 +285,9 @@ export default function App() {
           <h1>
             {page === "leave" ? (
               <>
-                Share a little
+                Give a song.
                 <br />
-                <em>song with a stranger.</em>
+                <em>Take a song.</em>
               </>
             ) : (
               <>
